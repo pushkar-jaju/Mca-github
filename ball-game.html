@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Simple Ball Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: #222;
+      display: flex;
+      height: 100vh;
+      align-items: center;
+      justify-content: center;
+    }
+    #gameCanvas {
+      background: #fff;
+      border: 3px solid #333;
+      display: block;
+      margin: auto;
+      border-radius: 10px;
+    }
+    .info {
+      color: #fff;
+      text-align: center;
+      margin-bottom: 10px;
+      font-family: Arial, sans-serif;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div>
+    <div class="info">Use ← → arrows to move the paddle. Catch the ball!</div>
+    <canvas id="gameCanvas" width="500" height="400"></canvas>
+    <div class="info" id="score">Score: 0</div>
+    <div class="info" id="gameOver" style="display:none;">Game Over! Refresh to play again.</div>
+  </div>
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreDisplay = document.getElementById('score');
+    const gameOverDisplay = document.getElementById('gameOver');
+
+    // Ball
+    let ball = {
+      x: canvas.width / 2,
+      y: canvas.height / 2,
+      radius: 10,
+      dx: 3,
+      dy: -3
+    };
+
+    // Paddle
+    let paddle = {
+      width: 100,
+      height: 12,
+      x: (canvas.width - 100) / 2,
+      y: canvas.height - 30,
+      speed: 6,
+      dx: 0
+    };
+
+    let score = 0;
+    let gameOver = false;
+
+    // Keyboard events
+    document.addEventListener('keydown', e => {
+      if(e.key === "ArrowLeft") paddle.dx = -paddle.speed;
+      if(e.key === "ArrowRight") paddle.dx = paddle.speed;
+    });
+    document.addEventListener('keyup', e => {
+      if(e.key === "ArrowLeft" || e.key === "ArrowRight") paddle.dx = 0;
+    });
+
+    function drawBall() {
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#ff5722";
+      ctx.fill();
+      ctx.closePath();
+    }
+
+    function drawPaddle() {
+      ctx.beginPath();
+      ctx.rect(paddle.x, paddle.y, paddle.width, paddle.height);
+      ctx.fillStyle = "#2196f3";
+      ctx.fill();
+      ctx.closePath();
+    }
+
+    function movePaddle() {
+      paddle.x += paddle.dx;
+      // Prevent paddle from going out of bounds
+      if(paddle.x < 0) paddle.x = 0;
+      if(paddle.x + paddle.width > canvas.width) paddle.x = canvas.width - paddle.width;
+    }
+
+    function moveBall() {
+      ball.x += ball.dx;
+      ball.y += ball.dy;
+
+      // Left/right walls
+      if(ball.x - ball.radius < 0 || ball.x + ball.radius > canvas.width) {
+        ball.dx *= -1;
+      }
+      // Top wall
+      if(ball.y - ball.radius < 0) {
+        ball.dy *= -1;
+      }
+      // Bottom wall (lose)
+      if(ball.y + ball.radius > canvas.height) {
+        gameOver = true;
+        gameOverDisplay.style.display = "block";
+      }
+      // Paddle collision
+      if(
+        ball.y + ball.radius > paddle.y &&
+        ball.x > paddle.x &&
+        ball.x < paddle.x + paddle.width
+      ) {
+        ball.dy *= -1;
+        ball.y = paddle.y - ball.radius;
+        score++;
+        scoreDisplay.textContent = "Score: " + score;
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBall();
+      drawPaddle();
+    }
+
+    function update() {
+      if(gameOver) return;
+      movePaddle();
+      moveBall();
+      draw();
+      requestAnimationFrame(update);
+    }
+
+    update();
+  </script>
+</body>
+</html>
